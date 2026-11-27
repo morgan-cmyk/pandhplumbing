@@ -1171,3 +1171,19 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+/* Service detail pages and accessible navigation. */
+.nav-menu nav { max-height: calc(100dvh - 130px); overflow-y: auto; overscroll-behavior: contain; }
+.breadcrumbs { display: flex; flex-wrap: wrap; gap: .65rem; padding-block: 1.2rem; font-size: .9rem; }
+.breadcrumbs a { color: var(--blue-2); }
+.related-links { display: grid; gap: 1rem; }
+.faq-list { max-width: 900px; }
+.faq-item { background: white; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 1rem; padding: 1.2rem 1.4rem; }
+.faq-item summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }
+.faq-item p { margin-bottom: 0; }
+.service-card .text-link { display: block; margin-top: .8rem; }
+.skip-link { position: fixed; top: -100px; left: 1rem; z-index: 100; padding: 1rem; background: white; color: var(--navy); }
+.skip-link:focus { top: 1rem; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
+[id] { scroll-margin-top: 130px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -44,6 +44,20 @@
     document.head.appendChild(script);
   }
 
+  document.addEventListener("click", function (event) {
+    if (getChoice() !== "accepted" || !window.gtag) return;
+    var link = event.target.closest ? event.target.closest("a[href]") : null;
+    if (!link) return;
+    var href = link.getAttribute("href") || "";
+    var method = href.indexOf("tel:") === 0 ? "phone" : href.indexOf("mailto:") === 0 ? "email" : "";
+    if (!method) return;
+    window.gtag("event", "contact_click", {
+      contact_method: method,
+      page_path: window.location.pathname,
+      transport_type: "beacon"
+    });
+  });
+
   function removeBanner() {
     var banner = document.querySelector(".cookie-banner");
     if (banner) {
