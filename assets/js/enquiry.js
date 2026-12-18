@@ -27,6 +27,43 @@ if (new URLSearchParams(location.search).get('check')==='timing'){
     return params;
   }
 
+  // Keep the activated browser submission independent of receipt time.
+  async function notifyMorgan(job, label, receipt, started) {
+    const details = new URLSearchParams();
+    for (const key of ['name','phone','postcode','email','details']) {
+      if (job.get(key)) details.set(key, job.get(key));
+    }
+    details.set('service', label);
+    details.set('_subject', 'P&H website enquiry - ' + label + ' [' + receipt.reference + ']');
+    details.set('reference', receipt.reference);
+    details.set('_url', 'https://pandhplumbing.uk/contact.html');
+    if (showTiming) details.set('submitted_utc', new Date(performance.timeOrigin + started).toISOString());
+    let result = 'uncertain';
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/92f665e9dc1d5b135dfce4cd8210598e', {
+        method: 'POST', headers: {Accept:'application/json'}, body: details,
+        credentials: 'omit', referrerPolicy: 'origin', redirect: 'error', keepalive: true
+      });
+      if (response.ok) {
+        const answer = await response.json();
+        if ((answer.success === true || answer.success === 'true') && !answer.error &&
+            !/activat|verif|confirm your|not sent|error|fail|captcha|spam|unable/i.test(answer.message || '')) {
+          result = 'accepted';
+        }
+      } else if (response.status === 429 || response.status === 503) {
+        result = 'rejected';
+      }
+    } catch { /* Retain the saved job if the reply is interrupted. */ }
+    if (result !== 'accepted' && status.dataset.state === 'success') {
+      statusLine('enquiry-follow-up','Your enquiry is saved. Email delivery is unconfirmed. For urgent work, please call Morgan.');
+      fallback.hidden = false;
+    }
+    const ack = new URLSearchParams({_event:'notification',request_id:job.get('request_id'),
+      reference:receipt.reference,token:receipt.token,result});
+    await fetch(form.action, {method:'POST',body:ack,credentials:'omit',keepalive:true,
+      redirect:'error',referrerPolicy:'origin'});
+  }
+
   function statusLine(className, text) {
     const line = document.createElement('span');
     line.className = className;
@@ -62,6 +99,7 @@ if (new URLSearchParams(location.search).get('check')==='timing'){
       const payload = data.toString();
       if (!pending || pending.payload !== payload) pending = {payload, id: crypto.randomUUID()};
       data.set('request_id', pending.id);
+      data.set('_transport', 'web');
       const request = new AbortController();
       slowTimer = setTimeout(() => {
         status.textContent = 'Still waiting for confirmation. Please keep this page open and avoid sending twice.';
@@ -79,6 +117,10 @@ if (new URLSearchParams(location.search).get('check')==='timing'){
       if (!result || result.status !== 'received' || typeof result.reference !== 'string' ||
           !/^PH-[A-F0-9]{10}$/.test(result.reference)) throw new Error('Receipt not confirmed');
 
+      if (result.notification === 'web' && /^[0-9a-f]{64}$/.test(result.token)) {
+        const serviceLabel = service.options[service.selectedIndex].text;
+        void notifyMorgan(data, serviceLabel, result, started).catch(() => {});
+      }
       pending = null;
       submit.textContent = 'Enquiry received';
       copy.hidden = true;
