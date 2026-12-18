@@ -390,3 +390,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible { outline:3px solid v
 .enquiry-form{display:grid;gap:18px;max-width:740px;}.enquiry-form .fields-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;}.enquiry-form label{display:grid;gap:6px;font-size:15px;font-weight:700;color:var(--navy);}.enquiry-form input,.enquiry-form select,.enquiry-form textarea{width:100%;min-width:0;padding:12px 14px;border:1px solid #9aa9b6;background:#fff;color:var(--navy);font:inherit;font-size:16px;border-radius:3px;box-sizing:border-box;}.enquiry-form input:focus-visible,.enquiry-form select:focus-visible,.enquiry-form textarea:focus-visible{outline:3px solid var(--orange);outline-offset:2px;}.enquiry-form textarea{resize:vertical;min-height:130px;}.enquiry-form .enquiry-explainer{font-size:14px;color:var(--muted);margin:0;}.enquiry-form .buttons{margin:0;align-items:center;}.enquiry-form [role=status]{font-size:14px;margin:0;color:var(--navy);}.page-contact .enquiry-notes{background:transparent;border-left:1px solid var(--line);padding:0 0 0 30px;}
 @media(max-width:760px){.home-hero h1{font-size:clamp(40px,10vw,56px);}.service-directory{grid-template-columns:1fr;gap:22px;}.directory-photo{min-height:260px;}.directory-links strong{font-size:19px;}.directory-links a{padding:16px 0;}.enquiry-form .fields-row{grid-template-columns:1fr;gap:18px;}.page-contact .enquiry-notes{border-left:0;border-top:1px solid var(--line);padding:24px 0 0;}}
 @media(max-width:360px){.home-hero .buttons{align-items:stretch;flex-direction:column;}.home-hero .btn{justify-content:center;}}
+
+/* Keep hero photography above the section background in all browsers. */
+.home-hero-image{z-index:0;}
+.home-hero:before{z-index:1;pointer-events:none;}
+.home-hero-inner{position:relative;z-index:2;}
+.photo-caption{z-index:3;}
