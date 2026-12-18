@@ -1,19 +1,98 @@
 (function () {
   'use strict';
-  var form = document.getElementById('quote-form');
+  const form = document.getElementById('quote-form');
   if (!form) return;
-  var service = document.getElementById('enquiry-service');
-  var selected = new URLSearchParams(window.location.search).get('service');
-  if (selected && Array.from(service.options).some(function (o) { return o.value === selected; })) service.value = selected;
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-    var data = new FormData(form);
-    var label = service.options[service.selectedIndex].text;
-    var body = ['Hello P&H,', '', 'I would like to enquire about: ' + label, 'Name: ' + data.get('name'), 'Telephone: ' + data.get('phone'), 'Postcode: ' + data.get('postcode'), '', 'Job details:', data.get('details'), '', 'Thank you.'].join('\r\n');
-    document.getElementById('enquiry-status').textContent = 'Your email app should open with your enquiry. Please check the details, attach any photos and press Send. If it does not open, use the direct email or telephone links.';
-    window.location.href = 'mailto:Morgan@pandhplumbing.uk?subject=' + encodeURIComponent('P&H website enquiry - ' + label) + '&body=' + encodeURIComponent(body);
+  const service = document.getElementById('enquiry-service');
+  const selected = new URLSearchParams(location.search).get('service');
+  if (selected && Array.from(service.options).some(option => option.value === selected)) service.value = selected;
+  const submit = form.querySelector('[type="submit"]');
+  const copy = document.getElementById('copy-enquiry');
+  const status = document.getElementById('enquiry-status');
+  const fallback = document.getElementById('enquiry-fallback');
+  const email = document.getElementById('enquiry-email-fallback');
+  const fields = Array.from(form.querySelectorAll('input, textarea, select'));
+  const title = () => 'P&H website enquiry - ' + service.options[service.selectedIndex].text;
+  let busy = false;
+
+  function values() {
+    const params = new URLSearchParams(new FormData(form));
+    for (const [key, value] of params) params.set(key, value.trim());
+    params.set('service', service.options[service.selectedIndex].text);
+    if (!params.get('email')) params.delete('email');
+    params.set('_subject', title());
+    params.set('_url', 'https://pandhplumbing.uk/contact.html');
+    return params;
+  }
+
+  function fallbackEmail() {
+    const data = values();
+    const lines = ['Hello P&H,', '', data.get('service'), 'Name: ' + data.get('name'),
+      'Telephone: ' + data.get('phone'), 'Postcode: ' + data.get('postcode')];
+    if (data.has('email')) lines.push('Email: ' + data.get('email'));
+    lines.push('', data.get('details'));
+    email.href = 'mailto:Morgan@pandhplumbing.uk?subject=' + encodeURIComponent(title()) +
+      '&body=' + encodeURIComponent(lines.join('\r\n'));
+  }
+  form.addEventListener('input', event => {
+    event.target.setCustomValidity('');
+    if (!fallback.hidden) fallbackEmail();
   });
-  form.querySelector('button[type="submit"]').disabled = false;
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    for (const field of fields) {
+      if (field.required && !field.value.trim()) field.setCustomValidity('Please fill in this field.');
+    }
+    const digits = form.elements.phone.value.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) form.elements.phone.setCustomValidity('Enter a valid telephone number with the area code.');
+    if (!form.reportValidity()) return;
+    const data = values();
+    if (data.get('_honey')) return;
+    busy = true;
+    submit.disabled = copy.disabled = true;
+    fields.forEach(field => { field.disabled = true; });
+    fallback.hidden = true;
+    email.removeAttribute('href');
+    form.setAttribute('aria-busy', 'true');
+    submit.textContent = 'Sending…';
+    delete status.dataset.state;
+    status.textContent = 'Sending your enquiry…';
+    let timer;
+    try {
+      const request = new AbortController();
+      timer = setTimeout(() => request.abort(), 35000);
+      const response = await fetch(form.action, {
+        method: 'POST', headers: {Accept: 'application/json'}, body: data,
+        signal: request.signal, credentials: 'omit', redirect: 'error'
+      });
+      if (!response.ok) throw new Error('Request failed');
+      const result = await response.json();
+      if ((result.success !== true && result.success !== 'true') || result.error ||
+        /activat|verif|confirm your|not sent|error|fail|captcha|spam|unable/i.test(result.message || '')) {
+        throw new Error('Delivery not confirmed');
+      }
+      submit.textContent = 'Enquiry sent';
+      copy.hidden = true;
+      status.dataset.state = 'success';
+      status.textContent = 'Thank you. Your enquiry has been sent to P&H. We’ll be in touch to discuss the work.';
+      form.reset();
+      document.getElementById('enquiry-hint').hidden = true;
+    } catch (error) {
+      busy = false;
+      fields.forEach(field => { field.disabled = false; });
+      submit.disabled = copy.disabled = false;
+      submit.textContent = 'Try again';
+      status.dataset.state = 'error';
+      status.textContent = 'We couldn’t confirm your enquiry was sent. Your details are still here. Please email them to Morgan or call us.';
+      fallbackEmail();
+      fallback.hidden = false;
+    } finally {
+      clearTimeout(timer);
+      form.removeAttribute('aria-busy');
+      status.focus();
+    }
+  });
+  submit.disabled = false;
   form.hidden = false;
 }());
