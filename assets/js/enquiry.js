@@ -58,10 +58,13 @@
     submit.textContent = 'Sending…';
     delete status.dataset.state;
     status.textContent = 'Sending your enquiry…';
-    let timer;
+    let timer, slowTimer;
     try {
       const request = new AbortController();
-      timer = setTimeout(() => request.abort(), 35000);
+      slowTimer = setTimeout(() => {
+        status.textContent = 'Still waiting for confirmation. Please keep this page open and avoid sending twice.';
+      }, 10000);
+      timer = setTimeout(() => request.abort(), 120000);
       const response = await fetch(form.action, {
         method: 'POST', headers: {Accept: 'application/json'}, body: data,
         signal: request.signal, credentials: 'omit', redirect: 'error'
@@ -89,6 +92,7 @@
       fallback.hidden = false;
     } finally {
       clearTimeout(timer);
+      clearTimeout(slowTimer);
       form.removeAttribute('aria-busy');
       status.focus();
     }
