@@ -1,3 +1,117 @@
+if (new URLSearchParams(location.search).get('check')==='timing'){
+ document.getElementById('quote-form').action='https://ph-enquiries.purposefulholly3.chatgpt.site/api/enquiries';
+(function () {
+  'use strict';
+  const form = document.getElementById('quote-form');
+  if (!form) return;
+  const service = document.getElementById('enquiry-service');
+  const query = new URLSearchParams(location.search);
+  const selected = query.get('service');
+  const showTiming = query.get('check') === 'timing';
+  if (selected && Array.from(service.options).some(option => option.value === selected)) service.value = selected;
+  const submit = form.querySelector('[type="submit"]');
+  const copy = document.getElementById('copy-enquiry');
+  const status = document.getElementById('enquiry-status');
+  const fallback = document.getElementById('enquiry-fallback');
+  const fields = Array.from(form.querySelectorAll('input, textarea, select'));
+  let busy = false;
+  let pending = null;
+
+  function values() {
+    const formData = new FormData(form);
+    const params = new URLSearchParams();
+    for (const key of ['name', 'phone', 'postcode', 'service', 'details', 'email', '_honey']) {
+      const value = (formData.get(key) || '').trim();
+      if (key !== 'email' || value) params.set(key, value);
+    }
+    return params;
+  }
+
+  function statusLine(className, text) {
+    const line = document.createElement('span');
+    line.className = className;
+    line.textContent = text;
+    status.appendChild(line);
+  }
+
+  form.addEventListener('input', event => event.target.setCustomValidity(''));
+  form.addEventListener('submit', async event => {
+    const started = performance.now();
+    event.preventDefault();
+    if (busy) return;
+    for (const field of fields) {
+      if (field.required && !field.value.trim()) field.setCustomValidity('Please fill in this field.');
+    }
+    const digits = form.elements.phone.value.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) form.elements.phone.setCustomValidity('Enter a valid telephone number with the area code.');
+    if (!form.reportValidity()) return;
+    const data = values();
+    if (data.get('_honey')) return;
+    busy = true;
+    submit.disabled = copy.disabled = true;
+    fields.forEach(field => { field.disabled = true; });
+    fallback.hidden = true;
+    form.setAttribute('aria-busy', 'true');
+    submit.textContent = 'Sending…';
+    delete status.dataset.state;
+    status.textContent = 'Sending your enquiry…';
+    let timer, slowTimer;
+    let explanation = 'We couldn’t confirm receipt of your enquiry.';
+    try {
+      // Keep the retry key only in memory. No customer data goes in the URL or browser storage.
+      const payload = data.toString();
+      if (!pending || pending.payload !== payload) pending = {payload, id: crypto.randomUUID()};
+      data.set('request_id', pending.id);
+      const request = new AbortController();
+      slowTimer = setTimeout(() => {
+        status.textContent = 'Still waiting for confirmation. Please keep this page open and avoid sending twice.';
+      }, 5000);
+      timer = setTimeout(() => request.abort(), 30000);
+      const response = await fetch(form.action, {
+        method: 'POST', body: data, signal: request.signal,
+        credentials: 'omit', redirect: 'error', referrerPolicy: 'origin'
+      });
+      if (![200, 201, 202].includes(response.status)) {
+        if (response.status === 429) explanation = 'Please wait a moment before trying again.';
+        throw new Error('Request failed');
+      }
+      const result = await response.json();
+      if (!result || result.status !== 'received' || typeof result.reference !== 'string' ||
+          !/^PH-[A-F0-9]{10}$/.test(result.reference)) throw new Error('Receipt not confirmed');
+
+      pending = null;
+      submit.textContent = 'Enquiry received';
+      copy.hidden = true;
+      form.reset();
+      document.getElementById('enquiry-hint').hidden = true;
+      status.dataset.state = 'success';
+      status.textContent = 'Thank you. P&H has received your enquiry. We’ll be in touch to discuss your job.';
+      statusLine('enquiry-reference', 'Your reference is ' + result.reference);
+    } catch (error) {
+      busy = false;
+      fields.forEach(field => { field.disabled = false; });
+      submit.disabled = copy.disabled = false;
+      submit.textContent = 'Try again';
+      status.dataset.state = 'error';
+      if (error.name === 'AbortError') explanation = 'Confirmation is taking longer than expected.';
+      status.textContent = explanation + ' Your details are still here. You can try again, call Morgan or email your details directly.';
+      fallback.hidden = false;
+    } finally {
+      clearTimeout(timer);
+      clearTimeout(slowTimer);
+      form.removeAttribute('aria-busy');
+      status.focus();
+      if (showTiming && status.dataset.state === 'success') {
+        const elapsed = (performance.now() - started) / 1000;
+        statusLine('enquiry-timing', 'Received in ' + elapsed.toFixed(1) + ' seconds');
+      }
+    }
+  });
+  submit.disabled = false;
+  form.hidden = false;
+}());
+
+} else {
 (function () {
   'use strict';
   const form = document.getElementById('quote-form');
@@ -107,3 +221,5 @@
   submit.disabled = false;
   form.hidden = false;
 }());
+
+}

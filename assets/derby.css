@@ -646,3 +646,6 @@ body:has(dialog[open]){overflow:hidden}
  .personal-contacts>div:not(.direct) h3{font-size:.94rem}
  .personal-contacts a{font-size:.84rem}
 }
+
+#enquiry-status .enquiry-reference{display:block;margin-top:.45rem;font-weight:700}
+#enquiry-status .enquiry-timing{display:block;margin-top:.25rem;font-size:.83rem;font-variant-numeric:tabular-nums}
