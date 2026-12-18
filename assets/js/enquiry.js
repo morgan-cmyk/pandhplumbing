@@ -59,6 +59,7 @@
     delete status.dataset.state;
     status.textContent = 'Sending your enquiry…';
     let timer, slowTimer;
+    let explanation = 'The delivery service hasn’t confirmed your message yet.';
     try {
       const request = new AbortController();
       slowTimer = setTimeout(() => {
@@ -69,10 +70,15 @@
         method: 'POST', headers: {Accept: 'application/json'}, body: data,
         signal: request.signal, credentials: 'omit', redirect: 'error'
       });
-      if (!response.ok) throw new Error('Request failed');
+      if (!response.ok) {
+        explanation = 'The delivery service returned an error (' + response.status + ').';
+        throw new Error('Request failed');
+      }
+      explanation = 'The delivery service returned an unexpected response.';
       const result = await response.json();
       if ((result.success !== true && result.success !== 'true') || result.error ||
         /activat|verif|confirm your|not sent|error|fail|captcha|spam|unable/i.test(result.message || '')) {
+        explanation = 'The delivery service could not accept your enquiry.';
         throw new Error('Delivery not confirmed');
       }
       submit.textContent = 'Enquiry sent';
@@ -87,7 +93,8 @@
       submit.disabled = copy.disabled = false;
       submit.textContent = 'Try again';
       status.dataset.state = 'error';
-      status.textContent = 'We couldn’t confirm your enquiry was sent. Your details are still here. Please email them to Morgan or call us.';
+      if (error.name === 'AbortError') explanation = 'Confirmation is taking longer than expected.';
+      status.textContent = explanation + ' Your details are still here. Please call Morgan or email your details if you need help.';
       fallbackEmail();
       fallback.hidden = false;
     } finally {
