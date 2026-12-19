@@ -15,10 +15,25 @@
   let busy = false;
   let pending = null;
 
+  function enquiryError(phone, postcode, details) {
+    const local = phone.replace(/[\s().-]/g, '').replace(/^(?:\+44|0044)0?/, '0');
+    if (!/^0(?:1\d{8,9}|[23789]\d{9}|5[56]\d{8})$/.test(local) || /(\d)\1{7}/.test(local)) return 'phone';
+
+    const code = postcode.trim().toUpperCase();
+    if (!/^(?:GIR\s*0AA|(?:[A-PR-UWYZ]\d(?:\d|[A-HJKPSTUW])?|[A-PR-UWYZ][A-HK-Y]\d(?:\d|[ABEHMNPRVWXY])?)\s*\d[ABD-HJLNP-UW-Z]{2})$/.test(code)) return 'postcode';
+
+    // A brief description such as "Tap" or "Leak" is enough. A phone number alone isn't.
+    if ((details.match(/https?:\/\//gi) || []).length > 2) return 'details';
+    const text = details.replace(/(?:https?:\/\/|www\.)\S+/gi, '').replace(/\b(?:phone|mobile|tel|telephone|number|call|me|on|please)\b/gi, '');
+    const letters = text.replace(/[^\p{L}]/gu, '').toLowerCase();
+    if (letters.length < 3 || /^(.)\1+$/u.test(letters)) return 'details';
+    return '';
+  }
+
   function values() {
     const formData = new FormData(form);
     const params = new URLSearchParams();
-    for (const key of ['name', 'phone', 'postcode', 'service', 'details', 'email', '_honey']) {
+    for (const key of ['name', 'phone', 'postcode', 'service', 'details', 'email', '_honey', 'website']) {
       const value = (formData.get(key) || '').trim();
       if (key !== 'email' || value) params.set(key, value);
     }
@@ -38,22 +53,23 @@
     if (showTiming) details.set('submitted_utc', new Date(performance.timeOrigin + started).toISOString());
     let result = 'uncertain';
     try {
-      const response = await fetch('https://formsubmit.co/ajax/92f665e9dc1d5b135dfce4cd8210598e', {
+      const validRoute = typeof receipt.route === 'string' && /^https:\/\/formsubmit\.co\/ajax\/[A-Za-z0-9]{32}$/.test(receipt.route);
+      const response = validRoute ? await fetch(receipt.route, {
         method: 'POST', headers: {Accept:'application/json'}, body: details,
         credentials: 'omit', referrerPolicy: 'origin', redirect: 'error', keepalive: true
-      });
-      if (response.ok) {
+      }) : null;
+      if (response?.ok) {
         const answer = await response.json();
         if ((answer.success === true || answer.success === 'true') && !answer.error &&
             !/activat|verif|confirm your|not sent|error|fail|captcha|spam|unable/i.test(answer.message || '')) {
           result = 'accepted';
         }
-      } else if (response.status === 429 || response.status === 503) {
+      } else if (response?.status === 429 || response?.status === 503) {
         result = 'rejected';
       }
     } catch { /* Retain the saved job if the reply is interrupted. */ }
     if (result !== 'accepted' && status.dataset.state === 'success') {
-      statusLine('enquiry-follow-up','Your enquiry is saved. Email delivery is unconfirmed. For urgent work, please call Morgan.');
+      statusLine('enquiry-follow-up',' Your enquiry is saved. Email delivery is unconfirmed. For urgent work, please call Morgan.');
       fallback.hidden = false;
     }
     const ack = new URLSearchParams({_event:'notification',request_id:job.get('request_id'),
@@ -77,11 +93,14 @@
     for (const field of fields) {
       if (field.required && !field.value.trim()) field.setCustomValidity('Please fill in this field.');
     }
-    const digits = form.elements.phone.value.replace(/\D/g, '');
-    if (digits.length < 7 || digits.length > 15) form.elements.phone.setCustomValidity('Enter a valid telephone number with the area code.');
+    const {phone, postcode, details} = form.elements;
+    const error = enquiryError(phone.value, postcode.value, details.value);
+    if (error === 'phone') phone.setCustomValidity('Enter a UK mobile number or a landline with its area code, for example 01332 123456.');
+    if (error === 'postcode') postcode.setCustomValidity('Enter the full UK postcode for the job, for example DE1 2FS.');
+    if (error === 'details') details.setCustomValidity('Briefly describe the job, for example “Leaking tap” or “Boiler service”.');
     if (!form.reportValidity()) return;
     const data = values();
-    if (data.get('_honey')) return;
+    if (data.get('_honey') || data.get('website')) return;
     busy = true;
     submit.disabled = copy.disabled = true;
     fields.forEach(field => { field.disabled = true; });
@@ -115,10 +134,7 @@
       if (!result || result.status !== 'received' || typeof result.reference !== 'string' ||
           !/^PH-[A-F0-9]{10}$/.test(result.reference)) throw new Error('Receipt not confirmed');
 
-      if (result.notification === 'web' && /^[0-9a-f]{64}$/.test(result.token)) {
-        const serviceLabel = service.options[service.selectedIndex].text;
-        void notifyMorgan(data, serviceLabel, result, started).catch(() => {});
-      }
+      const serviceLabel = service.options[service.selectedIndex].text;
       pending = null;
       submit.textContent = 'Enquiry received';
       copy.hidden = true;
@@ -127,6 +143,9 @@
       status.dataset.state = 'success';
       status.textContent = 'Thank you. P&H has received your enquiry. We’ll be in touch to discuss your job.';
       statusLine('enquiry-reference', 'Your reference is ' + result.reference);
+      if (result.notification === 'web' && /^[0-9a-f]{64}$/.test(result.token)) {
+        void notifyMorgan(data, serviceLabel, result, started).catch(() => {});
+      }
     } catch (error) {
       busy = false;
       fields.forEach(field => { field.disabled = false; });
