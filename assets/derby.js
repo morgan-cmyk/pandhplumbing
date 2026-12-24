@@ -116,7 +116,7 @@ if(dialog){
    index=(index+step+active.length)%active.length;
    const card=active[index],img=one('img',card).cloneNode(false);
    img.loading='eager';one('.big-photo',dialog).replaceChildren(img);
-   one('.gallery-meta div',dialog).replaceChildren(...all('figcaption>*',card).map(el=>el.cloneNode(true)));
+   one('.gallery-meta div',dialog).replaceChildren(...all('figcaption>strong,figcaption>span',card).map(el=>el.cloneNode(true)));
  }
  filter.forEach(b=>b.onclick=()=>change(b.textContent));
  const initial=new URLSearchParams(location.search).get('show');
