@@ -1,10 +1,10 @@
 window.phProjects={
-  "luxury-bathroom-freestanding-bath": {
-    "title": "Luxury bathroom installation",
-    "src": "assets/work/luxury-bathroom-freestanding-bath.jpg",
+  "twin-brass-showers": {
+    "title": "Twin brass showers",
+    "src": "assets/work/twin-brass-showers.webp",
     "service": "bathroom",
     "label": "Discuss a bathroom like this",
-    "url": "contact.html?service=bathroom&project=luxury-bathroom-freestanding-bath#enquiry"
+    "url": "contact.html?service=bathroom&project=twin-brass-showers#enquiry"
   },
   "boiler-cupboard-pipework": {
     "title": "Boiler and pipework",
@@ -27,19 +27,19 @@ window.phProjects={
     "label": "Discuss my heating",
     "url": "contact.html?service=heating&project=feature-radiator-graphite-2#enquiry"
   },
-  "wet-room-bathroom-renovation": {
-    "title": "Wet room renovation",
-    "src": "assets/work/wet-room-bathroom-renovation.jpg",
+  "oval-freestanding-bath": {
+    "title": "Oval freestanding bath",
+    "src": "assets/work/oval-freestanding-bath.webp",
     "service": "bathroom",
     "label": "Discuss a bathroom like this",
-    "url": "contact.html?service=bathroom&project=wet-room-bathroom-renovation#enquiry"
+    "url": "contact.html?service=bathroom&project=oval-freestanding-bath#enquiry"
   },
-  "freestanding-bathroom-suite": {
-    "title": "Full bathroom suite",
-    "src": "assets/work/freestanding-bathroom-suite.jpg",
+  "wall-hung-basin-brass-taps": {
+    "title": "Wall-hung basin with brass taps",
+    "src": "assets/work/wall-hung-basin-brass-taps.webp",
     "service": "bathroom",
     "label": "Discuss a bathroom like this",
-    "url": "contact.html?service=bathroom&project=freestanding-bathroom-suite#enquiry"
+    "url": "contact.html?service=bathroom&project=wall-hung-basin-brass-taps#enquiry"
   },
   "ideal-boiler-installation": {
     "title": "Ideal boiler installation",
@@ -48,12 +48,12 @@ window.phProjects={
     "label": "Discuss a new boiler",
     "url": "contact.html?service=installation&project=ideal-boiler-installation#enquiry"
   },
-  "traditional-bathroom-renovation": {
-    "title": "Traditional bathroom renovation",
-    "src": "assets/work/traditional-bathroom-renovation.jpg",
+  "luxury-bathroom-freestanding-bath": {
+    "title": "Luxury bathroom installation",
+    "src": "assets/work/luxury-bathroom-freestanding-bath.jpg",
     "service": "bathroom",
     "label": "Discuss a bathroom like this",
-    "url": "contact.html?service=bathroom&project=traditional-bathroom-renovation#enquiry"
+    "url": "contact.html?service=bathroom&project=luxury-bathroom-freestanding-bath#enquiry"
   },
   "underfloor-heating-installation": {
     "title": "Underfloor heating",
@@ -62,12 +62,12 @@ window.phProjects={
     "label": "Discuss my heating",
     "url": "contact.html?service=heating&project=underfloor-heating-installation#enquiry"
   },
-  "grey-tiled-bathroom-renovation": {
-    "title": "Grey tiled bathroom renovation",
-    "src": "assets/work/grey-tiled-bathroom-renovation.jpg",
+  "herringbone-shower-lit-niche": {
+    "title": "White herringbone shower",
+    "src": "assets/work/herringbone-shower-lit-niche.webp",
     "service": "bathroom",
     "label": "Discuss a bathroom like this",
-    "url": "contact.html?service=bathroom&project=grey-tiled-bathroom-renovation#enquiry"
+    "url": "contact.html?service=bathroom&project=herringbone-shower-lit-niche#enquiry"
   },
   "worcester-boiler-installation": {
     "title": "Boiler installation",
@@ -76,11 +76,11 @@ window.phProjects={
     "label": "Discuss a new boiler",
     "url": "contact.html?service=installation&project=worcester-boiler-installation#enquiry"
   },
-  "compact-bathroom-installation": {
-    "title": "Compact bathroom installation",
-    "src": "assets/work/compact-bathroom-installation.jpg",
+  "walk-in-shower-backlit-mirror": {
+    "title": "Walk-in shower and floating vanity",
+    "src": "assets/work/walk-in-shower-backlit-mirror.webp",
     "service": "bathroom",
     "label": "Discuss a bathroom like this",
-    "url": "contact.html?service=bathroom&project=compact-bathroom-installation#enquiry"
+    "url": "contact.html?service=bathroom&project=walk-in-shower-backlit-mirror#enquiry"
   }
 };
